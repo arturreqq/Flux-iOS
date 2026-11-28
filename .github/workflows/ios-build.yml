@@ -95,7 +95,6 @@ jobs:
             build \
             --configurationPath="build-system/flux-ci-configuration.json" \
             --codesigningInformationPath="build-system/fake-codesigning" \
-            --disableProvisioningProfiles \
             --configuration="${{ github.event.inputs.configuration || 'release_arm64' }}" \
             --buildNumber="$BUILD_NUMBER" \
             --outputBuildArtifactsPath="build/artifacts" 2>&1 | tee "$SOURCE_DIR/build/logs/build.log"
