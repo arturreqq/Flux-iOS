@@ -118,6 +118,9 @@ def process_provisioning_profile(source, destination, certificate_data, signing_
     # Remove the DER-Encoded-Profile (signature)
     run_executable_with_output('plutil', arguments=['-remove', 'DER-Encoded-Profile', parsed_plist_file])
 
+    # Refresh ExpirationDate so fake-codesigning profiles remain valid in CI
+    run_executable_with_output('plutil', arguments=['-replace', 'ExpirationDate', '-date', '2035-01-01T00:00:00Z', parsed_plist_file])
+
     # Sign with the certificate from the temporary keychain
     run_executable_with_output('security', arguments=[
         'cms', '-S', '-k', keychain_name, '-N', signing_identity, '-i', parsed_plist_file, '-o', destination
