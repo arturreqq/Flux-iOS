@@ -97,6 +97,8 @@ func sgCanRevealContent(messages: [EngineRawMessage], context: AccountContext, c
 
 enum SGContextMenuActionFactory {
     case json(controllerInteraction: ChatControllerInteraction, context: AccountContext)
+    case fluxVisualGift(controllerInteraction: ChatControllerInteraction, context: AccountContext)
+    case fluxEditor(controllerInteraction: ChatControllerInteraction, context: AccountContext)
     case saveToCloud(interfaceInteraction: ChatPanelInterfaceInteraction, selectAll: Bool, isImage: Bool, messages: [EngineRawMessage])
     case hideForwardName(interfaceInteraction: ChatPanelInterfaceInteraction, selectAll: Bool, isImage: Bool, messages: [EngineRawMessage])
 }
@@ -109,6 +111,24 @@ func sgMakeContextMenuAction(_ action: SGContextMenuActionFactory, chatPresentat
         }, action: { _, f in
             showMessageJson(controllerInteraction: controllerInteraction, chatPresentationInterfaceState: chatPresentationInterfaceState, message: message, context: context)
             f(.default)
+        }))
+    case let .fluxVisualGift(controllerInteraction, context):
+        return .action(ContextMenuActionItem(text: i18n("Flux.ContextMenu.VisualGift", chatPresentationInterfaceState.strings.baseLanguageCode), icon: { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Gift"), color: theme.actionSheet.primaryTextColor)
+        }, action: { _, f in
+            f(.default)
+            Queue.mainQueue().after(0.15) {
+                fluxPresentVisualGiftSheet(controllerInteraction: controllerInteraction, chatPresentationInterfaceState: chatPresentationInterfaceState, message: message, context: context)
+            }
+        }))
+    case let .fluxEditor(controllerInteraction, context):
+        return .action(ContextMenuActionItem(text: i18n("Flux.ContextMenu.Editor", chatPresentationInterfaceState.strings.baseLanguageCode), icon: { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
+        }, action: { _, f in
+            f(.default)
+            Queue.mainQueue().after(0.15) {
+                fluxPresentMessageEditor(controllerInteraction: controllerInteraction, chatPresentationInterfaceState: chatPresentationInterfaceState, message: message, context: context)
+            }
         }))
     case let .saveToCloud(interfaceInteraction, selectAll, isImage, messages):
         return .action(ContextMenuActionItem(text: i18n("ContextMenu.SaveToCloud", chatPresentationInterfaceState.strings.baseLanguageCode), icon: { theme in

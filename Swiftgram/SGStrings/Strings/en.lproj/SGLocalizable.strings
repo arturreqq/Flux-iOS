@@ -292,3 +292,18 @@
 "Settings.NY.Style.lightning" = "Lightning";
 "Settings.NY.Notice" = "Available for a limited time only!";
 "Settings.HideAccountInNotifications" = "Hide Account in Notifications";
+
+"Settings.Flux.Header" = "FLUX";
+"Settings.Flux.VisualGifts" = "Visual NFT & Gift Previews";
+"Settings.Flux.MessageEditor" = "Local Message Preview Editor";
+"Settings.Flux.Notice" = "Local previews are visible only on this device and do not modify server state.";
+"Flux.ContextMenu.VisualGift" = "Flux: Visual Gift";
+"Flux.ContextMenu.Editor" = "Flux: Editor";
+"Flux.Preview.LocalNotice" = "Local preview • Visible only in your client";
+"Flux.GiftPreview.Title" = "Flux Visual Gift Preview";
+"Flux.GiftPreview.UniqueNFT" = "NFT Gift Preview (Unique)";
+"Flux.GiftPreview.Stars50" = "50 ★ Stars Gift Preview";
+"Flux.GiftPreview.Stars100" = "100 ★ Stars Gift Preview";
+"Flux.GiftPreview.NoCache" = "Open Telegram Gift Store once to cache animated gift stickers for NFT previews.";
+"Flux.Editor.Title" = "Flux Local Preview";
+"Flux.Editor.Save" = "Save Preview";

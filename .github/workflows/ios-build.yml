@@ -1,0 +1,126 @@
+name: Flux iOS Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Bazel build configuration"
+        required: false
+        default: "release_arm64"
+        type: choice
+        options:
+          - release_arm64
+          - debug_arm64
+  push:
+    branches:
+      - flux-ios
+      - main
+      - master
+      - "release/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unsigned-ipa:
+    name: Build Flux iOS (Unsigned IPA)
+    runs-on: macos-15
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Select latest Xcode on macOS-15
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using Xcode: $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Prepare canonical source directory
+        run: |
+          sudo mkdir -p /Users/Shared
+          sudo rm -rf /Users/Shared/telegram-ios
+          cp -R "$GITHUB_WORKSPACE" /Users/Shared/telegram-ios
+
+      - name: Generate CI build configuration (no secrets in repo)
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          FLUX_BUNDLE_ID: ${{ secrets.FLUX_BUNDLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          config = {
+              "bundle_id": os.environ.get("FLUX_BUNDLE_ID") or "org.fluxios.unsigned",
+              "api_id": os.environ.get("TELEGRAM_API_ID") or "8",
+              "api_hash": os.environ.get("TELEGRAM_API_HASH") or "7245de8e747a0d6fbe11f7cc14fcc0bb",
+              "team_id": os.environ.get("APPLE_TEAM_ID") or "0000000000",
+              "is_internal_build": "true",
+              "is_appstore_build": "false",
+              "appstore_id": "0",
+              "app_specific_url_scheme": "tgflux",
+              "premium_iap_product_id": "",
+              "enable_siri": False,
+              "enable_icloud": False,
+              "sg_config": ""
+          }
+          with open("/Users/Shared/telegram-ios/build-system/flux-ci-configuration.json", "w", encoding="utf-8") as f:
+              json.dump(config, f, indent=2)
+          PY
+
+      - name: Build unsigned IPA with Bazel
+        run: |
+          set -o pipefail
+          SOURCE_DIR=/Users/Shared/telegram-ios
+          BAZEL_USER_ROOT="/private/var/tmp/_bazel_containerhost"
+          mkdir -p "$SOURCE_DIR/build/logs" "$SOURCE_DIR/build/artifacts"
+          cd "$SOURCE_DIR"
+
+          BUILD_NUMBER_OFFSET="$(cat build_number_offset)"
+          COMMIT_COUNT="$(git rev-list --count HEAD)"
+          BUILD_NUMBER="$((COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
+
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            --bazelUserRoot="$BAZEL_USER_ROOT" \
+            build \
+            --configurationPath="build-system/flux-ci-configuration.json" \
+            --codesigningInformationPath="build-system/fake-codesigning" \
+            --disableProvisioningProfiles \
+            --configuration="${{ github.event.inputs.configuration || 'release_arm64' }}" \
+            --buildNumber="$BUILD_NUMBER" \
+            --outputBuildArtifactsPath="build/artifacts" 2>&1 | tee "$SOURCE_DIR/build/logs/build.log"
+
+          if [ -f "$SOURCE_DIR/build/artifacts/Swiftgram.ipa" ]; then
+            mv "$SOURCE_DIR/build/artifacts/Swiftgram.ipa" "$SOURCE_DIR/build/artifacts/Flux-unsigned.ipa"
+          fi
+
+      - name: Upload Flux iOS IPA Artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flux-iOS-unsigned-ipa
+          path: /Users/Shared/telegram-ios/build/artifacts/Flux-unsigned.ipa
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload Diagnostic Logs & dSYMs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flux-iOS-diagnostics
+          path: |
+            /Users/Shared/telegram-ios/build/logs/build.log
+            /Users/Shared/telegram-ios/build/artifacts/Swiftgram.DSYMs.zip
+          retention-days: 7
+          if-no-files-found: ignore

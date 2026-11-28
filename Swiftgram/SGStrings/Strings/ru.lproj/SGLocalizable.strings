@@ -284,3 +284,18 @@
 "Settings.NY.Notice" = "Доступны только на ограниченное время!";
 "Settings.videoControlsInFooter" = "Кнопки видео снизу";
 "Settings.HideAccountInNotifications" = "Скрыть аккаунт в уведомлениях";
+
+"Settings.Flux.Header" = "FLUX";
+"Settings.Flux.VisualGifts" = "Визуальные NFT и предпросмотр подарков";
+"Settings.Flux.MessageEditor" = "Локальный редактор предпросмотра";
+"Settings.Flux.Notice" = "Локальные предпросмотры видны только на этом устройстве и не меняют данные на сервере.";
+"Flux.ContextMenu.VisualGift" = "Flux: Подарок";
+"Flux.ContextMenu.Editor" = "Flux: Редактор";
+"Flux.Preview.LocalNotice" = "Локальный предпросмотр • Виден только в вашем клиенте";
+"Flux.GiftPreview.Title" = "Предпросмотр подарка Flux";
+"Flux.GiftPreview.UniqueNFT" = "Предпросмотр NFT-подарка (Unique)";
+"Flux.GiftPreview.Stars50" = "Предпросмотр подарка 50 ★";
+"Flux.GiftPreview.Stars100" = "Предпросмотр подарка 100 ★";
+"Flux.GiftPreview.NoCache" = "Откройте магазин подарков один раз, чтобы закэшировать анимации для NFT-предпросмотра.";
+"Flux.Editor.Title" = "Локальный предпросмотр Flux";
+"Flux.Editor.Save" = "Сохранить предпросмотр";

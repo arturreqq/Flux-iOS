@@ -655,14 +655,14 @@ plist_fragment(
     """
 )
 
-# MARK: Swiftgram
+# MARK: Flux / Swiftgram
 plist_fragment(
     name = "AppNameInfoPlist",
     extension = "plist",
     template =
     """
     <key>CFBundleDisplayName</key>
-    <string>Swiftgram</string>
+    <string>Flux</string>
     """
 )
 #
@@ -1567,7 +1567,7 @@ plist_fragment(
     <key>CFBundleName</key>
     <string>Swiftgram</string>
     <key>CFBundleDisplayName</key>
-    <string>Open in Swiftgram</string>
+    <string>Open in Flux</string>
     <key>CFBundlePackageType</key>
     <string>XPC!</string>
 	<key>NSExtension</key>

@@ -128,6 +128,8 @@ public class SGSimpleSettings {
         case contextShowSaveMedia
         case contextShowMessageReplies
         case contextShowJson
+        case fluxVisualGifts
+        case fluxMessageEditor
         case disableScrollToNextChannel
         case disableScrollToNextTopic
         case disableChatSwipeOptions
@@ -290,6 +292,8 @@ public class SGSimpleSettings {
         Keys.contextShowSaveMedia.rawValue: true,
         Keys.contextShowMessageReplies.rawValue: true,
         Keys.contextShowJson.rawValue: false,
+        Keys.fluxVisualGifts.rawValue: true,
+        Keys.fluxMessageEditor.rawValue: true,
         Keys.disableScrollToNextChannel.rawValue: false,
         Keys.disableScrollToNextTopic.rawValue: false,
         Keys.disableChatSwipeOptions.rawValue: false,
@@ -466,6 +470,12 @@ public class SGSimpleSettings {
     
     @UserDefault(key: Keys.contextShowJson.rawValue)
     public var contextShowJson: Bool
+
+    @UserDefault(key: Keys.fluxVisualGifts.rawValue)
+    public var fluxVisualGifts: Bool
+
+    @UserDefault(key: Keys.fluxMessageEditor.rawValue)
+    public var fluxMessageEditor: Bool
     
     @UserDefault(key: Keys.disableScrollToNextChannel.rawValue)
     public var disableScrollToNextChannel: Bool

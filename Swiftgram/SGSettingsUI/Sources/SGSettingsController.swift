@@ -26,6 +26,7 @@ import UndoUI
 
 private enum SGControllerSection: Int32, SGItemListSection {
     case search
+    case flux
     case trending
     case content
     case tabs
@@ -75,6 +76,8 @@ private enum SGBoolSetting: String {
     case contextShowSaveMedia
     case contextShowMessageReplies
     case contextShowJson
+    case fluxVisualGifts
+    case fluxMessageEditor
     case disableScrollToNextChannel
     case disableScrollToNextTopic
     case disableChatSwipeOptions
@@ -170,6 +173,11 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
         id.increment(1)
     }
     
+    entries.append(.header(id: id.count, section: .flux, text: i18n("Settings.Flux.Header", lang), badge: "Flux"))
+    entries.append(.toggle(id: id.count, section: .flux, settingName: .fluxVisualGifts, value: SGSimpleSettings.shared.fluxVisualGifts, text: i18n("Settings.Flux.VisualGifts", lang), enabled: true))
+    entries.append(.toggle(id: id.count, section: .flux, settingName: .fluxMessageEditor, value: SGSimpleSettings.shared.fluxMessageEditor, text: i18n("Settings.Flux.MessageEditor", lang), enabled: true))
+    entries.append(.notice(id: id.count, section: .flux, text: i18n("Settings.Flux.Notice", lang)))
+
     entries.append(.header(id: id.count, section: .tabs, text: i18n("Settings.Tabs.Header", lang), badge: nil))
     entries.append(.toggle(id: id.count, section: .tabs, settingName: .hideTabBar, value: SGSimpleSettings.shared.hideTabBar, text: i18n("Settings.Tabs.HideTabBar", lang), enabled: true))
     entries.append(.toggle(id: id.count, section: .tabs, settingName: .showContactsTab, value: callListSettings.showContactsTab, text: i18n("Settings.Tabs.ShowContacts", lang), enabled: !SGSimpleSettings.shared.hideTabBar))
@@ -471,6 +479,10 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             SGSimpleSettings.shared.stickerTimestamp = value
         case .contextShowJson:
             SGSimpleSettings.shared.contextShowJson = value
+        case .fluxVisualGifts:
+            SGSimpleSettings.shared.fluxVisualGifts = value
+        case .fluxMessageEditor:
+            SGSimpleSettings.shared.fluxMessageEditor = value
         case .hideRecordingButton:
             SGSimpleSettings.shared.hideRecordingButton = !value
         case .hideTabBar:

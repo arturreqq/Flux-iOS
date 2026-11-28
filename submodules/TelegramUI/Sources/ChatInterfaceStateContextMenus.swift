@@ -1589,7 +1589,15 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
         
-        // MARK: Swiftgram
+        // MARK: Swiftgram / Flux
+        if SGSimpleSettings.shared.fluxVisualGifts {
+            let fluxGiftAction = sgMakeContextMenuAction(.fluxVisualGift(controllerInteraction: controllerInteraction, context: context), chatPresentationInterfaceState: chatPresentationInterfaceState, message: message)
+            sgActions.append(fluxGiftAction)
+        }
+        if SGSimpleSettings.shared.fluxMessageEditor {
+            let fluxEditorAction = sgMakeContextMenuAction(.fluxEditor(controllerInteraction: controllerInteraction, context: context), chatPresentationInterfaceState: chatPresentationInterfaceState, message: message)
+            sgActions.append(fluxEditorAction)
+        }
         let showJsonAction = sgMakeContextMenuAction(.json(controllerInteraction: controllerInteraction, context: context), chatPresentationInterfaceState: chatPresentationInterfaceState, message: message)
         if SGSimpleSettings.shared.contextShowJson {
             actions.append(showJsonAction)
