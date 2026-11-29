@@ -307,3 +307,8 @@
 "Flux.GiftPreview.NoCache" = "Open Telegram Gift Store once to cache animated gift stickers for NFT previews.";
 "Flux.Editor.Title" = "Flux Local Preview";
 "Flux.Editor.Save" = "Save Preview";
+"Flux.Gift.SendVisual" = "Flux: Send Visually";
+"Flux.Gift.DirectionTitle" = "Visual Gift Preview";
+"Flux.Gift.DirectionMessage" = "Choose how to display this local gift in the chat:";
+"Flux.Gift.FromPeer" = "From %@ (Incoming)";
+"Flux.Gift.FromSelf" = "From Me (Outgoing)";

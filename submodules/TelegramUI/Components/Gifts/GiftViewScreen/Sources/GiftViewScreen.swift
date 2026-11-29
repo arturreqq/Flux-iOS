@@ -3,7 +3,10 @@ import UIKit
 import Display
 import AsyncDisplayKit
 import TelegramCore
+import Postbox
 import SwiftSignalKit
+import SGSimpleSettings
+import SGStrings
 import AccountContext
 import TelegramPresentationData
 import PresentationDataUtils
@@ -1588,6 +1591,158 @@ private final class GiftViewSheetContent: CombinedComponent {
             controller.present(shareController, in: .window(.root))
         }
 
+        func fluxSendVisualGiftToChat() {
+            guard SGSimpleSettings.shared.fluxVisualGifts,
+                  let arguments = self.subject.arguments,
+                  let controller = self.getController() as? GiftViewScreen else {
+                return
+            }
+
+            let context = self.context
+            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+            let lang = presentationData.strings.baseLanguageCode
+            let gift = arguments.gift
+
+            let peerController = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(
+                context: context,
+                filter: [.excludeRecent, .doNotSearchMessages],
+                hasChatListSelector: true,
+                hasContactSelector: true,
+                hasGlobalSearch: true,
+                hasCreation: false
+            ))
+            peerController.peerSelected = { [weak peerController, weak controller] peer, _ in
+                peerController?.dismiss()
+
+                let insertAndOpen: (Bool) -> Void = { incoming in
+                    let mediaAction: TelegramMediaAction
+                    switch gift {
+                    case let .unique(uniqueGift):
+                        mediaAction = TelegramMediaAction(action: .starGiftUnique(
+                            gift: .unique(uniqueGift),
+                            isUpgrade: false,
+                            isTransferred: true,
+                            savedToProfile: false,
+                            canExportDate: nil,
+                            transferStars: nil,
+                            isRefunded: false,
+                            isPrepaidUpgrade: false,
+                            peerId: incoming ? context.account.peerId : peer.id,
+                            senderId: incoming ? peer.id : context.account.peerId,
+                            savedId: nil,
+                            resaleAmount: nil,
+                            canTransferDate: nil,
+                            canResaleDate: nil,
+                            dropOriginalDetailsStars: nil,
+                            assigned: false,
+                            fromOffer: false,
+                            canCraftAt: nil,
+                            isCrafted: false,
+                            text: nil,
+                            entities: nil,
+                            nameHidden: false
+                        ))
+                    case let .generic(genericGift):
+                        mediaAction = TelegramMediaAction(action: .starGift(
+                            gift: .generic(genericGift),
+                            convertStars: genericGift.convertStars,
+                            text: nil,
+                            entities: nil,
+                            nameHidden: false,
+                            savedToProfile: false,
+                            converted: false,
+                            upgraded: false,
+                            canUpgrade: genericGift.upgradeStars != nil,
+                            upgradeStars: genericGift.upgradeStars,
+                            isRefunded: false,
+                            isPrepaidUpgrade: false,
+                            upgradeMessageId: nil,
+                            peerId: incoming ? context.account.peerId : peer.id,
+                            senderId: incoming ? peer.id : context.account.peerId,
+                            savedId: nil,
+                            prepaidUpgradeHash: nil,
+                            giftMessageId: nil,
+                            upgradeSeparate: false,
+                            isAuctionAcquired: false,
+                            toPeerId: incoming ? context.account.peerId : peer.id,
+                            number: nil
+                        ))
+                    }
+
+                    let storeMessage = StoreMessage(
+                        peerId: peer.id,
+                        namespace: Namespaces.Message.Local,
+                        customStableId: nil,
+                        globallyUniqueId: Int64.random(in: Int64.min ... Int64.max),
+                        groupingKey: nil,
+                        threadId: nil,
+                        timestamp: Int32(Date().timeIntervalSince1970),
+                        flags: incoming ? [.Incoming] : [],
+                        tags: [],
+                        globalTags: [],
+                        localTags: [],
+                        forwardInfo: nil,
+                        authorId: incoming ? peer.id : context.account.peerId,
+                        text: "",
+                        attributes: [],
+                        media: [mediaAction]
+                    )
+
+                    let _ = (context.account.postbox.transaction { transaction in
+                        let _ = transaction.addMessages([storeMessage], location: .Random)
+                    }
+                    |> deliverOnMainQueue).start(completed: {
+                        if let controller {
+                            let navController = (controller.navigationController as? NavigationController) ?? (context.sharedContext.mainWindow?.viewController as? NavigationController)
+                            controller.dismiss(animated: true, completion: nil)
+                            if let navController {
+                                context.sharedContext.navigateToChatController(NavigateToChatControllerParams(
+                                    navigationController: navController,
+                                    chatController: nil,
+                                    context: context,
+                                    chatLocation: .peer(peer),
+                                    subject: nil,
+                                    botStart: nil,
+                                    updateTextInputState: nil,
+                                    keepStack: .always,
+                                    useExisting: true,
+                                    purposefulAction: nil,
+                                    scrollToEndIfExists: true,
+                                    activateMessageSearch: nil,
+                                    animated: true
+                                ))
+                            }
+                        }
+                    })
+                }
+
+                let actionSheet = ActionSheetController(presentationData: presentationData)
+                let peerTitle = peer.compactDisplayTitle.isEmpty ? "Peer" : peer.compactDisplayTitle
+                let fromPeerTitle = String(format: i18n("Flux.Gift.FromPeer", lang), peerTitle)
+                let fromSelfTitle = i18n("Flux.Gift.FromSelf", lang)
+                actionSheet.setItemGroups([
+                    ActionSheetItemGroup(items: [
+                        ActionSheetTextItem(title: "\(i18n("Flux.Gift.DirectionTitle", lang))\n\(i18n("Flux.Gift.DirectionMessage", lang))"),
+                        ActionSheetButtonItem(title: fromPeerTitle, color: .accent, action: { [weak actionSheet] in
+                            actionSheet?.dismissAnimated()
+                            insertAndOpen(true)
+                        }),
+                        ActionSheetButtonItem(title: fromSelfTitle, color: .accent, action: { [weak actionSheet] in
+                            actionSheet?.dismissAnimated()
+                            insertAndOpen(false)
+                        })
+                    ]),
+                    ActionSheetItemGroup(items: [
+                        ActionSheetButtonItem(title: presentationData.strings.Common_Cancel, color: .accent, font: .bold, action: { [weak actionSheet] in
+                            actionSheet?.dismissAnimated()
+                        })
+                    ])
+                ])
+                controller?.present(actionSheet, in: .window(.root))
+            }
+            controller.present(peerController, in: .window(.root))
+        }
+
         func setAsGiftTheme() {
             guard let arguments = self.subject.arguments, let controller = self.getController() as? GiftViewScreen, let navigationController = controller.navigationController as? NavigationController, case let .unique(gift) = arguments.gift else {
                 return
@@ -2149,8 +2304,18 @@ private final class GiftViewSheetContent: CombinedComponent {
             let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
             
             guard case let .unique(gift) = arguments.gift else {
+                var genericItems: [ContextMenuItem] = []
+                if SGSimpleSettings.shared.fluxVisualGifts {
+                    let lang = presentationData.strings.baseLanguageCode
+                    genericItems.append(.action(ContextMenuActionItem(text: i18n("Flux.Gift.SendVisual", lang), icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Gift"), color: theme.contextMenu.primaryColor)
+                    }, action: { [weak self] c, _ in
+                        c?.dismiss(completion: nil)
+                        self?.fluxSendVisualGiftToChat()
+                    })))
+                }
                 if self.canDeleteGift {
-                    let items: [ContextMenuItem] = [
+                    genericItems.append(
                         .action(ContextMenuActionItem(text: presentationData.strings.Gift_View_Context_Delete, textColor: .destructive, icon: { theme in
                             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
                         }, action: { [weak self] c, _ in
@@ -2158,8 +2323,10 @@ private final class GiftViewSheetContent: CombinedComponent {
                             
                             self?.deleteGift()
                         }))
-                    ]
-                    let contextController = makeContextController(presentationData: presentationData, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
+                    )
+                }
+                if !genericItems.isEmpty {
+                    let contextController = makeContextController(presentationData: presentationData, source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)), items: .single(ContextController.Items(content: .list(genericItems))), gesture: nil)
                     controller.presentInGlobalOverlay(contextController)
                 }
                 return
@@ -2229,6 +2396,16 @@ private final class GiftViewSheetContent: CombinedComponent {
                     
                     self?.shareGift()
                 })))
+
+                if SGSimpleSettings.shared.fluxVisualGifts {
+                    let lang = presentationData.strings.baseLanguageCode
+                    items.append(.action(ContextMenuActionItem(text: i18n("Flux.Gift.SendVisual", lang), icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Gift"), color: theme.contextMenu.primaryColor)
+                    }, action: { [weak self] c, _ in
+                        c?.dismiss(completion: nil)
+                        self?.fluxSendVisualGiftToChat()
+                    })))
+                }
                 
                 if let displayed = self.onchainProfileDisplayState(gift) {
                     items.append(.action(ContextMenuActionItem(text: displayed ? strings.Gift_View_Context_HideFromProfile : strings.Gift_View_Context_ShowOnProfile, icon: { theme in

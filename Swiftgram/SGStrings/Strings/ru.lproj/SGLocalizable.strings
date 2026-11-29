@@ -299,3 +299,8 @@
 "Flux.GiftPreview.NoCache" = "Откройте магазин подарков один раз, чтобы закэшировать анимации для NFT-предпросмотра.";
 "Flux.Editor.Title" = "Локальный предпросмотр Flux";
 "Flux.Editor.Save" = "Сохранить предпросмотр";
+"Flux.Gift.SendVisual" = "Flux: Отправить визуально";
+"Flux.Gift.DirectionTitle" = "Визуальный подарок";
+"Flux.Gift.DirectionMessage" = "Выберите, от кого отобразить подарок в чате:";
+"Flux.Gift.FromPeer" = "От %@ (входящий)";
+"Flux.Gift.FromSelf" = "От меня (исходящий)";
