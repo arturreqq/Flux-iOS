@@ -601,6 +601,18 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         NSLog("[SG.Launch] Resolving app-group container") // MARK: Swiftgram
         let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
         NSLog("[SG.Launch] App-group container resolved: \(maybeAppGroupUrl != nil)") // MARK: Swiftgram
+        let resolvedAppContainerUrl: URL? = {
+            if let appGroupUrl = maybeAppGroupUrl {
+                return appGroupUrl
+            }
+            if let baseUrl = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+                let fallbackUrl = baseUrl.appendingPathComponent("FluxContainer", isDirectory: true)
+                try? FileManager.default.createDirectory(at: fallbackUrl, withIntermediateDirectories: true, attributes: nil)
+                NSLog("[SG.Launch] Using sandbox fallback container: \(fallbackUrl.path)")
+                return fallbackUrl
+            }
+            return nil
+        }()
         
         let buildConfig = BuildConfig(baseAppBundleId: baseAppBundleId)
         self.buildConfig = buildConfig
@@ -723,7 +735,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             networkEngineFactory: RustNetworkEngineFactory()
         )
         
-        guard let appGroupUrl = maybeAppGroupUrl else {
+        guard let appGroupUrl = resolvedAppContainerUrl else {
+            self.window?.makeKeyAndVisible()
             self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
             return true
         }
