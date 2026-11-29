@@ -97,6 +97,7 @@ jobs:
           BUILD_NUMBER="$((COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
 
           rm -rf build/fake-codesigning && mkdir -p build/fake-codesigning/certs
+          export FLUX_P12_PASSWORD="fluxci"
           openssl req -x509 -newkey rsa:2048 -nodes \
             -keyout build/fake-codesigning/certs/key.pem \
             -out build/fake-codesigning/certs/cert.pem \
@@ -104,12 +105,17 @@ jobs:
             -subj "/CN=Apple Development: Flux CI (0000000000)" \
             -addext "extendedKeyUsage=codeSigning" \
             -addext "keyUsage=digitalSignature"
-          openssl pkcs12 -export \
+          (openssl pkcs12 -export -legacy \
+            -out build/fake-codesigning/certs/SelfSigned.p12 \
+            -inkey build/fake-codesigning/certs/key.pem \
+            -in build/fake-codesigning/certs/cert.pem \
+            -passout env:FLUX_P12_PASSWORD) || \
+          (openssl pkcs12 -export \
             -out build/fake-codesigning/certs/SelfSigned.p12 \
             -inkey build/fake-codesigning/certs/key.pem \
             -in build/fake-codesigning/certs/cert.pem \
             -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
-            -passout pass:
+            -passout env:FLUX_P12_PASSWORD)
           python3 build-system/Make/Make.py \
             --overrideXcodeVersion \
             generate-verification-profiles \
