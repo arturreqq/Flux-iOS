@@ -96,9 +96,19 @@ jobs:
           COMMIT_COUNT="$(git rev-list --count HEAD)"
           BUILD_NUMBER="$((COMMIT_COUNT + BUILD_NUMBER_OFFSET))"
 
-          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-          rm -rf build/fake-codesigning && mkdir -p build/fake-codesigning
-          cp -R build-system/fake-codesigning/certs build/fake-codesigning/certs
+          rm -rf build/fake-codesigning && mkdir -p build/fake-codesigning/certs
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout build/fake-codesigning/certs/key.pem \
+            -out build/fake-codesigning/certs/cert.pem \
+            -days 3650 \
+            -subj "/CN=Apple Development: Flux CI (0000000000)" \
+            -addext "extendedKeyUsage=codeSigning" \
+            -addext "keyUsage=digitalSignature"
+          openssl pkcs12 -export \
+            -out build/fake-codesigning/certs/SelfSigned.p12 \
+            -inkey build/fake-codesigning/certs/key.pem \
+            -in build/fake-codesigning/certs/cert.pem \
+            -passout pass:
           python3 build-system/Make/Make.py \
             --overrideXcodeVersion \
             generate-verification-profiles \
@@ -106,6 +116,9 @@ jobs:
             --codesigningInformationPath="build-system/fake-codesigning" \
             --destination="build/fake-codesigning/profiles" \
             --certsPath="build/fake-codesigning/certs"
+          python3 build-system/Make/ImportCertificates.py --path build/fake-codesigning/certs
+          security add-trusted-cert -p codeSign -k "$HOME/Library/Keychains/temp.keychain-db" build/fake-codesigning/certs/cert.pem || true
+          security find-identity -v -p codesigning
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
             --cacheDir="/Users/Shared/telegram-bazel-cache" \
