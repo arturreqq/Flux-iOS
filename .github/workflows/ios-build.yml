@@ -108,6 +108,7 @@ jobs:
             -out build/fake-codesigning/certs/SelfSigned.p12 \
             -inkey build/fake-codesigning/certs/key.pem \
             -in build/fake-codesigning/certs/cert.pem \
+            -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 \
             -passout pass:
           python3 build-system/Make/Make.py \
             --overrideXcodeVersion \
