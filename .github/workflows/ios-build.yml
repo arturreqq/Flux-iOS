@@ -76,12 +76,20 @@ jobs:
               json.dump(config, f, indent=2)
           PY
 
+      - name: Restore Bazel disk cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /Users/Shared/telegram-bazel-cache
+          key: bazel-disk-cache-macos15-${{ github.run_id }}
+          restore-keys: |
+            bazel-disk-cache-macos15-
+
       - name: Build unsigned IPA with Bazel
         run: |
           set -o pipefail
           SOURCE_DIR=/Users/Shared/telegram-ios
           BAZEL_USER_ROOT="/private/var/tmp/_bazel_containerhost"
-          mkdir -p "$SOURCE_DIR/build/logs" "$SOURCE_DIR/build/artifacts"
+          mkdir -p "$SOURCE_DIR/build/logs" "$SOURCE_DIR/build/artifacts" /Users/Shared/telegram-bazel-cache
           cd "$SOURCE_DIR"
 
           BUILD_NUMBER_OFFSET="$(cat build_number_offset)"
@@ -100,6 +108,7 @@ jobs:
             --certsPath="build/fake-codesigning/certs"
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
+            --cacheDir="/Users/Shared/telegram-bazel-cache" \
             --bazelUserRoot="$BAZEL_USER_ROOT" \
             build \
             --configurationPath="build-system/flux-ci-configuration.json" \
@@ -111,6 +120,13 @@ jobs:
           if [ -f "$SOURCE_DIR/build/artifacts/Swiftgram.ipa" ]; then
             mv "$SOURCE_DIR/build/artifacts/Swiftgram.ipa" "$SOURCE_DIR/build/artifacts/Flux-unsigned.ipa"
           fi
+
+      - name: Save Bazel disk cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /Users/Shared/telegram-bazel-cache
+          key: bazel-disk-cache-macos15-${{ github.run_id }}
 
       - name: Upload Flux iOS IPA Artifact
         if: success()
