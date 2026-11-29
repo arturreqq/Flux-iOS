@@ -124,8 +124,7 @@ jobs:
             --destination="build/fake-codesigning/profiles" \
             --certsPath="build/fake-codesigning/certs"
           python3 build-system/Make/ImportCertificates.py --path build/fake-codesigning/certs
-          security add-trusted-cert -p codeSign -k "$HOME/Library/Keychains/temp.keychain-db" build/fake-codesigning/certs/cert.pem || true
-          security find-identity -v -p codesigning
+          security find-identity -p codesigning
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
             --cacheDir="/Users/Shared/telegram-bazel-cache" \
