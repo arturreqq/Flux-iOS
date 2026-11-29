@@ -153,6 +153,7 @@ submodules/TelegramUI/Components/EntityKeyboard/Sources/EmojiSearchContent.swift
 submodules/TelegramUI/Components/EntityKeyboard/Sources/InlineFileIconLayer.swift
 submodules/TelegramUI/Components/GifVideoLayer/Sources/GifVideoLayer.swift
 submodules/TelegramUI/Components/Gifts/GiftItemComponent/Sources/GiftItemComponent.swift
+submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftViewScreen.swift
 submodules/TelegramUI/Components/GlobalControlPanelsContext/Sources/GlobalControlPanelsContext.swift
 submodules/TelegramUI/Components/ListComposePollOptionComponent/Sources/ListComposePollOptionComponent.swift
 submodules/TelegramUI/Components/MediaEditor/Sources/MediaEditor.swift

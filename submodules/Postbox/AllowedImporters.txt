@@ -65,6 +65,7 @@ submodules/TelegramUI/Components/EmojiStatusComponent/Sources/EmojiStatusCompone
 submodules/TelegramUI/Components/EmojiTextAttachmentView/Sources/EmojiTextAttachmentView.swift
 submodules/TelegramUI/Components/EntityKeyboard/Sources/EmojiPagerContentSignals.swift
 submodules/TelegramUI/Components/EntityKeyboard/Sources/InlineFileIconLayer.swift
+submodules/TelegramUI/Components/Gifts/GiftViewScreen/Sources/GiftViewScreen.swift
 submodules/TelegramUI/Components/MediaEditor/Sources/MediaEditorComposer.swift
 submodules/TelegramUI/Components/MediaEditor/Sources/MediaEditorComposerEntity.swift
 submodules/TelegramUI/Components/MediaEditor/Sources/MediaEditorDraft.swift
