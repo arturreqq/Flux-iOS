@@ -151,7 +151,9 @@ extension ChatMediaEditorScreen.Node {
     }
 
     private func clampedCoverPosition(_ position: Double) -> Double {
-        guard let duration = self.playerState?.tracks.first(where: { $0.id == 0 })?.duration ?? self.subject.duration else {
+        let trackDuration: Double? = self.playerState?.tracks.first(where: { $0.id == 0 })?.duration
+        let subjectDuration: Double? = self.subject.duration
+        guard let duration = trackDuration ?? subjectDuration else {
             return position
         }
         return chatMediaEditorCoverClampedPosition(position, trimRange: self.mediaEditor.values.videoTrimRange, duration: duration)
