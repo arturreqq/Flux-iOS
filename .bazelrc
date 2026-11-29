@@ -10,6 +10,8 @@ build --experimental_remote_downloader_local_fallback
 build --noincompatible_target_cpu_from_platform
 
 # macOS-specific settings (auto-applied on macOS via --enable_platform_specific_config)
+build:macos --macos_minimum_os=15.0
+build:macos --host_macos_minimum_os=15.0
 build:macos --features=debug_prefix_map_pwd_is_dot
 build:macos --features=swift.cacheable_swiftmodules
 build:macos --features=swift.debug_prefix_map
