@@ -20,11 +20,8 @@ private func fluxInsertLocalMessage(
     media: [Media],
     authorId: EnginePeer.Id? = nil,
     flags: StoreMessageFlags = [],
-    replyToMessageId: MessageId? = nil
+    removeMessageIds: [MessageId] = []
 ) {
-    let attributes: [MessageAttribute] = replyToMessageId.map { messageId in
-        [ReplyMessageAttribute(messageId: messageId, threadMessageId: nil, quote: nil, isQuote: false, innerSubject: nil)]
-    } ?? []
     let storeMessage = StoreMessage(
         peerId: peerId,
         namespace: Namespaces.Message.Local,
@@ -40,10 +37,13 @@ private func fluxInsertLocalMessage(
         forwardInfo: nil,
         authorId: authorId ?? context.account.peerId,
         text: text,
-        attributes: attributes,
+        attributes: [],
         media: media
     )
     let _ = context.account.postbox.transaction { transaction in
+        if !removeMessageIds.isEmpty {
+            transaction.deleteMessages(removeMessageIds, forEachMedia: nil)
+        }
         let _ = transaction.addMessages([storeMessage], location: .Random)
     }.start()
 }
@@ -63,10 +63,11 @@ func fluxInsertLocalGiftCommandResult(context: AccountContext, command: EngineRa
     guard let senderId = command.author?.id else {
         return
     }
+    fluxMarkGiftCommandHidden(context: context, messageId: command.id)
     if let gift {
         let notice = i18n("Flux.Preview.LocalNotice", context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode)
         let mediaAction = TelegramMediaAction(action: .starGiftUnique(
-            gift: .unique(gift),
+            gift: .unique(gift.withResellAmounts(nil).withResellForTonOnly(false)),
             isUpgrade: false,
             isTransferred: true,
             savedToProfile: false,
@@ -97,7 +98,7 @@ func fluxInsertLocalGiftCommandResult(context: AccountContext, command: EngineRa
             media: [mediaAction],
             authorId: senderId,
             flags: senderId == context.account.peerId ? [] : [.Incoming],
-            replyToMessageId: command.id
+            removeMessageIds: [command.id]
         )
     } else {
         let lang = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
@@ -108,19 +109,20 @@ func fluxInsertLocalGiftCommandResult(context: AccountContext, command: EngineRa
             threadId: command.threadId,
             text: i18n("Flux.GiftPreview.NotFound", lang).replacingOccurrences(of: "%@", with: slug),
             media: [],
-            replyToMessageId: command.id
+            removeMessageIds: [command.id]
         )
     }
 }
 
 func fluxInsertLocalGiftCommandFailure(context: AccountContext, command: EngineRawMessage, text: String) {
+    fluxMarkGiftCommandHidden(context: context, messageId: command.id)
     fluxInsertLocalMessage(
         context: context,
         peerId: command.id.peerId,
         threadId: command.threadId,
         text: text,
         media: [],
-        replyToMessageId: command.id
+        removeMessageIds: [command.id]
     )
 }
 
@@ -268,5 +270,13 @@ func fluxPresentMessageEditor(
         )
     }))
 
-    controllerInteraction.navigationController()?.present(alertController, animated: true)
+    guard let navigationController = controllerInteraction.navigationController(),
+          let presenter = navigationController.topViewController,
+          presenter.viewIfLoaded?.window != nil,
+          !presenter.isBeingPresented,
+          !presenter.isBeingDismissed,
+          presenter.presentedViewController == nil else {
+        return
+    }
+    presenter.present(alertController, animated: true)
 }

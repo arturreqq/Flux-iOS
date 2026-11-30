@@ -125,6 +125,28 @@ import ChatEmptyNode
 import ChatMediaInputStickerGridItem
 import AdsInfoScreen
 
+private func fluxGiftCommandStorageKey(accountPeerId: EnginePeer.Id, peerId: EnginePeer.Id) -> String {
+    return "flux.hiddenGiftCommands.\(accountPeerId.toInt64()).\(peerId.toInt64())"
+}
+
+func fluxIsGiftCommandHidden(context: AccountContext, messageId: MessageId) -> Bool {
+    let key = fluxGiftCommandStorageKey(accountPeerId: context.account.peerId, peerId: messageId.peerId)
+    return UserDefaults.standard.stringArray(forKey: key)?.contains(String(messageId.id)) ?? false
+}
+
+func fluxMarkGiftCommandHidden(context: AccountContext, messageId: MessageId) {
+    let key = fluxGiftCommandStorageKey(accountPeerId: context.account.peerId, peerId: messageId.peerId)
+    var ids = UserDefaults.standard.stringArray(forKey: key) ?? []
+    let value = String(messageId.id)
+    if !ids.contains(value) {
+        ids.append(value)
+        if ids.count > 512 {
+            ids.removeFirst(ids.count - 512)
+        }
+        UserDefaults.standard.set(ids, forKey: key)
+    }
+}
+
 extension ChatControllerImpl {
 
     func startFluxGiftCommandMonitor() {
@@ -156,25 +178,22 @@ extension ChatControllerImpl {
             }
 
             let messages = view.entries.map { $0.message }
-            var resolvedCommandIds = Set<MessageId>()
-            for message in messages where message.id.namespace == Namespaces.Message.Local {
-                for attribute in message.attributes {
-                    if let reply = attribute as? ReplyMessageAttribute {
-                        resolvedCommandIds.insert(reply.messageId)
-                    }
-                }
-            }
-
             for message in messages {
                 guard message.id.namespace != Namespaces.Message.Local,
                       message.flags.contains(.Incoming),
                       let slug = fluxParseGiftCommand(message.text),
-                      !resolvedCommandIds.contains(message.id),
                       !self.fluxProcessedGiftCommandIds.contains(message.id) else {
                     continue
                 }
 
                 self.fluxProcessedGiftCommandIds.insert(message.id)
+                if fluxIsGiftCommandHidden(context: self.context, messageId: message.id) {
+                    let _ = self.context.account.postbox.transaction { transaction in
+                        transaction.deleteMessages([message.id], forEachMedia: nil)
+                    }.start()
+                    continue
+                }
+
                 let context = self.context
                 let _ = context.engine.payments.getUniqueStarGift(slug: slug).startStandalone(next: { gift in
                     fluxInsertLocalGiftCommandResult(context: context, command: message, gift: gift)

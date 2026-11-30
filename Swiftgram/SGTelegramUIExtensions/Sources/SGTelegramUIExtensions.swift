@@ -126,7 +126,7 @@ func sgMakeContextMenuAction(_ action: SGContextMenuActionFactory, chatPresentat
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
         }, action: { _, f in
             f(.default)
-            Queue.mainQueue().after(0.15) {
+            Queue.mainQueue().after(0.35) {
                 fluxPresentMessageEditor(controllerInteraction: controllerInteraction, chatPresentationInterfaceState: chatPresentationInterfaceState, message: message, context: context)
             }
         }))
