@@ -16,6 +16,7 @@ swift_library(
         "//submodules/Postbox",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//Swiftgram/SGSimpleSettings",
+        "//Swiftgram/SGFluxLocalGifts:SGFluxLocalGifts",
         "//Swiftgram/SGStrings",
         "//submodules/TelegramPresentationData",
         "//submodules/TelegramUIPreferences",

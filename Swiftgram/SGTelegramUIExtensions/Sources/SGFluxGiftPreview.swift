@@ -7,6 +7,7 @@ import TelegramCore
 import TelegramPresentationData
 import PresentationDataUtils
 import AccountContext
+import SGFluxLocalGifts
 import ChatControllerInteraction
 import ChatPresentationInterfaceState
 import SGStrings
@@ -57,14 +58,6 @@ func fluxParseGiftCommand(_ text: String) -> String? {
     return String(text[slugRange]).lowercased()
 }
 
-func fluxAddLocalUniqueGiftToProfile(_ gift: StarGift.UniqueGift, context: AccountContext) -> Bool {
-    guard let localGift = SGFluxLocalGiftStore.add(uniqueGift: gift, peerId: context.account.peerId) else {
-        return false
-    }
-    let profileGifts = ProfileGiftsContext(account: context.account, peerId: context.account.peerId)
-    profileGifts.insertStarGifts(gifts: [localGift])
-    return true
-}
 
 func fluxInsertLocalGiftCommandResult(context: AccountContext, command: EngineRawMessage, gift: StarGift.UniqueGift?) {
     guard let senderId = command.author?.id else {
