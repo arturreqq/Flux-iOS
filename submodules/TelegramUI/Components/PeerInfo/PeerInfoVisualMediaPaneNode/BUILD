@@ -13,6 +13,7 @@ swift_library(
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramCore",
+        "//Swiftgram/SGStrings:SGStrings",
         "//Swiftgram/SGFluxLocalGifts:SGFluxLocalGifts",
         "//submodules/TelegramPresentationData",
         "//submodules/AccountContext",
