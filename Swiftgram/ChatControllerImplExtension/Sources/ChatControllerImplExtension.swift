@@ -126,6 +126,72 @@ import AdsInfoScreen
 
 extension ChatControllerImpl {
 
+    func startFluxGiftCommandMonitor() {
+        self.historyStateDisposable?.dispose()
+        self.historyStateDisposable = nil
+        guard SGSimpleSettings.shared.fluxVisualGifts,
+              self.chatLocation.peerId != nil else {
+            return
+        }
+
+        let input = ChatHistoryLocationInput(content: .Initial(count: 64), id: 0)
+        let signal = chatHistoryViewForLocation(
+            input,
+            ignoreMessagesInTimestampRange: nil,
+            ignoreMessageIds: Set(),
+            context: self.context,
+            chatLocation: self.chatLocation,
+            chatLocationContextHolder: self.chatLocationContextHolder,
+            scheduled: false,
+            fixedCombinedReadStates: nil,
+            tag: nil,
+            appendMessagesFromTheSameGroup: false,
+            additionalData: [],
+            orderStatistics: .combinedLocation
+        )
+        self.historyStateDisposable = (signal |> deliverOnMainQueue).startStrict(next: { [weak self] update in
+            guard let self, case let .HistoryView(view, _, _, _, _, _, _) = update else {
+                return
+            }
+
+            let messages = view.entries.map { $0.message }
+            var resolvedCommandIds = Set<MessageId>()
+            for message in messages where message.id.namespace == Namespaces.Message.Local {
+                for attribute in message.attributes {
+                    if let reply = attribute as? ReplyMessageAttribute {
+                        resolvedCommandIds.insert(reply.messageId)
+                    }
+                }
+            }
+
+            for message in messages {
+                guard message.id.namespace != Namespaces.Message.Local,
+                      message.flags.contains(.Incoming),
+                      let slug = fluxParseGiftCommand(message.text),
+                      !resolvedCommandIds.contains(message.id),
+                      !self.fluxProcessedGiftCommandIds.contains(message.id) else {
+                    continue
+                }
+
+                self.fluxProcessedGiftCommandIds.insert(message.id)
+                let context = self.context
+                let _ = context.engine.payments.getUniqueStarGift(slug: slug).startStandalone(next: { gift in
+                    fluxInsertLocalGiftCommandResult(context: context, command: message, gift: gift)
+                }, error: { error in
+                    let lang = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
+                    switch error {
+                    case .invalidSlug, .alreadyBurned:
+                        fluxInsertLocalGiftCommandResult(context: context, command: message, gift: nil)
+                    case .generic:
+                        let slug = fluxParseGiftCommand(message.text) ?? ""
+                        let text = i18n("Flux.GiftPreview.LoadFailed", lang).replacingOccurrences(of: "%@", with: slug)
+                        fluxInsertLocalGiftCommandFailure(context: context, command: message, text: text)
+                    }
+                })
+            }
+        })
+    }
+
     func forwardMessagesToCloud(messageIds: [MessageId], removeNames: Bool, openCloud: Bool, resetCurrent: Bool = false) {
         let _ = (self.context.engine.data.get(EngineDataMap(
             messageIds.map(TelegramEngine.EngineData.Item.Messages.Message.init)

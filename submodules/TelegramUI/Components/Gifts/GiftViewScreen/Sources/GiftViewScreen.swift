@@ -410,6 +410,13 @@ private final class GiftViewSheetContent: CombinedComponent {
         
         private let context: AccountContext
         private(set) var subject: GiftViewScreen.Subject
+        var isLocalPreviewGift: Bool {
+            guard case let .profileGift(_, profileGift) = self.subject,
+                  case let .unique(uniqueGift) = profileGift.gift else {
+                return false
+            }
+            return SGFluxLocalGiftStore.contains(peerId: self.context.account.peerId, slug: uniqueGift.slug)
+        }
         var justUpgraded = false
         var revealedAttributes = Set<StarGift.UniqueGift.Attribute.AttributeType>()
         var revealedNumberDigits: Int = 0
@@ -2331,6 +2338,26 @@ private final class GiftViewSheetContent: CombinedComponent {
                 }
                 return
             }
+
+            if SGFluxLocalGiftStore.contains(peerId: self.context.account.peerId, slug: gift.slug) {
+                let lang = presentationData.strings.baseLanguageCode
+                let removeItem = ContextMenuItem.action(ContextMenuActionItem(text: i18n("Flux.Gift.RemoveLocal", lang), textColor: .destructive, icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
+                }, action: { [weak controller] c, _ in
+                    c?.dismiss(completion: { [weak controller] in
+                        SGFluxLocalGiftStore.remove(peerId: self.context.account.peerId, slug: gift.slug)
+                        controller?.profileGiftsContext?.removeStarGifts(references: [.slug(slug: gift.slug)])
+                    })
+                }))
+                let contextController = makeContextController(
+                    presentationData: presentationData,
+                    source: .reference(GiftViewContextReferenceContentSource(controller: controller, sourceView: sourceView)),
+                    items: .single(ContextController.Items(content: .list([removeItem]))),
+                    gesture: nil
+                )
+                controller.presentInGlobalOverlay(contextController)
+                return
+            }
             
             let link = "https://t.me/nft/\(gift.slug)"
             
@@ -2405,6 +2432,19 @@ private final class GiftViewSheetContent: CombinedComponent {
                         c?.dismiss(completion: nil)
                         self?.fluxSendVisualGiftToChat()
                     })))
+
+                    if !SGFluxLocalGiftStore.contains(peerId: context.account.peerId, slug: gift.slug) {
+                        items.append(.action(ContextMenuActionItem(text: i18n("Flux.Gift.AddToProfile", lang), icon: { theme in
+                            return generateTintedImage(image: UIImage(bundleImageName: "Peer Info/ShowIcon"), color: theme.contextMenu.primaryColor)
+                        }, action: { [weak self] c, _ in
+                            c?.dismiss(completion: nil)
+                            guard let self, fluxAddLocalUniqueGiftToProfile(gift, context: self.context) else {
+                                return
+                            }
+                            let text = i18n("Flux.Preview.LocalNotice", lang)
+                            self.getController()?.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: text, timeout: 3.0, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                        })))
+                    }
                 }
                 
                 if let displayed = self.onchainProfileDisplayState(gift) {
@@ -5028,7 +5068,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                 }
                 
                 if let uniqueGift {
-                    if displaysHeaderButtons {
+                    if displaysHeaderButtons && !state.isLocalPreviewGift {
                         var canTransfer = true
                         var canResell = true
                         

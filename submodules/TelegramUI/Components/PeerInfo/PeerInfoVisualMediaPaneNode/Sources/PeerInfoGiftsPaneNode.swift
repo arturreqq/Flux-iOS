@@ -1005,6 +1005,32 @@ public final class PeerInfoGiftsPaneNode: ASDisplayNode, PeerInfoPaneNode, UIScr
         default:
             profileGifts = self.profileGifts
         }
+
+        if self.peerId == self.context.account.peerId,
+           case let .unique(localGift) = gift.gift,
+           SGFluxLocalGiftStore.contains(peerId: self.peerId, slug: localGift.slug) {
+            let item = ContextMenuItem.action(ContextMenuActionItem(text: i18n("Flux.Gift.RemoveLocal", presentationData.strings.baseLanguageCode), textColor: .destructive, icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
+            }, action: { [weak self] c, _ in
+                c?.dismiss(completion: { [weak self] in
+                    guard let self else {
+                        return
+                    }
+                    SGFluxLocalGiftStore.remove(peerId: self.peerId, slug: localGift.slug)
+                    self.profileGifts.removeStarGifts(references: [.slug(slug: localGift.slug)])
+                })
+            }))
+            let previewController = GiftContextPreviewController(context: self.context, gift: gift)
+            let contextController = makeContextController(
+                context: self.context,
+                presentationData: presentationData,
+                source: .controller(ContextControllerContentSourceImpl(controller: previewController, sourceView: view)),
+                items: .single(ContextController.Items(content: .list([item]))),
+                gesture: gesture
+            )
+            self.parentController?.presentInGlobalOverlay(contextController)
+            return
+        }
         
         var items: [ContextMenuItem] = []
         if canManage {

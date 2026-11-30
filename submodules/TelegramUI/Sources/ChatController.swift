@@ -329,6 +329,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var sideListButtonKind: ChatSideListKind?
     
     var historyStateDisposable: Disposable?
+    var fluxProcessedGiftCommandIds = Set<MessageId>()
     
     let galleryHiddenMesageAndMediaDisposable = MetaDisposable()
     let temporaryHiddenGalleryMediaDisposable = MetaDisposable()
@@ -8058,6 +8059,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.forwardSideListAppearance(.didAppear, animated: animated)
         
         self.didAppear = true
+        self.startFluxGiftCommandMonitor()
         
         self.chatDisplayNode.historyNode.experimentalSnapScrollToItem = false
         self.chatDisplayNode.historyNode.canReadHistory.set(self.computedCanReadHistoryPromise.get())

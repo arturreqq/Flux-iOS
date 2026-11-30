@@ -297,9 +297,13 @@
 "Flux.GiftPreview.Stars50" = "Предпросмотр подарка 50 ★";
 "Flux.GiftPreview.Stars100" = "Предпросмотр подарка 100 ★";
 "Flux.GiftPreview.NoCache" = "Откройте магазин подарков один раз, чтобы закэшировать анимации для NFT-предпросмотра.";
+"Flux.GiftPreview.NotFound" = "Локальный предпросмотр подарка недоступен: %@";
+"Flux.GiftPreview.LoadFailed" = "Не удалось загрузить локальный предпросмотр подарка %@.";
 "Flux.Editor.Title" = "Локальный предпросмотр Flux";
 "Flux.Editor.Save" = "Сохранить предпросмотр";
 "Flux.Gift.SendVisual" = "Flux: Отправить визуально";
+"Flux.Gift.AddToProfile" = "Flux: Добавить в профиль локально";
+"Flux.Gift.RemoveLocal" = "Удалить локальный подарок";
 "Flux.Gift.DirectionTitle" = "Визуальный подарок";
 "Flux.Gift.DirectionMessage" = "Выберите, от кого отобразить подарок в чате:";
 "Flux.Gift.FromPeer" = "От %@ (входящий)";

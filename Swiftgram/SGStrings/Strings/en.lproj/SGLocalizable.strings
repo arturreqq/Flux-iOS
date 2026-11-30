@@ -305,9 +305,13 @@
 "Flux.GiftPreview.Stars50" = "50 ★ Stars Gift Preview";
 "Flux.GiftPreview.Stars100" = "100 ★ Stars Gift Preview";
 "Flux.GiftPreview.NoCache" = "Open Telegram Gift Store once to cache animated gift stickers for NFT previews.";
+"Flux.GiftPreview.NotFound" = "Local gift preview unavailable: %@";
+"Flux.GiftPreview.LoadFailed" = "Couldn't load local gift preview for %@.";
 "Flux.Editor.Title" = "Flux Local Preview";
 "Flux.Editor.Save" = "Save Preview";
 "Flux.Gift.SendVisual" = "Flux: Send Visually";
+"Flux.Gift.AddToProfile" = "Flux: Add to Profile Locally";
+"Flux.Gift.RemoveLocal" = "Remove Local Gift";
 "Flux.Gift.DirectionTitle" = "Visual Gift Preview";
 "Flux.Gift.DirectionMessage" = "Choose how to display this local gift in the chat:";
 "Flux.Gift.FromPeer" = "From %@ (Incoming)";

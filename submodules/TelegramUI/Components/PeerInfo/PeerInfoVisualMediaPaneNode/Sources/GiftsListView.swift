@@ -39,6 +39,8 @@ final class GiftsListView: UIView {
     private let remainingSelectionCount: Int32
     
     private var dataDisposable: Disposable?
+    private var localGiftsObserver: NSObjectProtocol?
+    private var displayedLocalGiftSlugs = Set<String>()
         
     weak var parentController: ViewController?
         
@@ -157,10 +159,36 @@ final class GiftsListView: UIView {
             }
             let isFirstTime = self.starsProducts == nil
             let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
-            self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount(state.count ?? 0), isActivity: true, key: .gifts)))
+            let localGifts = self.peerId == self.context.account.peerId ? SGFluxLocalGiftStore.gifts(peerId: self.peerId) : []
+            let localSlugs = Set(localGifts.compactMap { item -> String? in
+                if case let .unique(uniqueGift) = item.gift {
+                    return uniqueGift.slug
+                }
+                return nil
+            })
+            let serverSlugs = Set((state.gifts + state.filteredGifts).compactMap { item -> String? in
+                if case let .unique(uniqueGift) = item.gift {
+                    return uniqueGift.slug
+                }
+                return nil
+            })
+            let additionalLocalCount = localSlugs.subtracting(serverSlugs).count
+            let visibleLocalGifts = localGifts.filter { item in
+                if case let .unique(uniqueGift) = item.gift {
+                    return !serverSlugs.contains(uniqueGift.slug)
+                }
+                return false
+            }
+            self.displayedLocalGiftSlugs = Set(visibleLocalGifts.compactMap { item -> String? in
+                if case let .unique(uniqueGift) = item.gift {
+                    return uniqueGift.slug
+                }
+                return nil
+            })
+            self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount((state.count ?? 0) + Int32(additionalLocalCount)), isActivity: true, key: .gifts)))
             
             if self.isReordering {
-                var stateItems: [ProfileGiftsContext.State.StarGift] = state.gifts
+                var stateItems: [ProfileGiftsContext.State.StarGift] = visibleLocalGifts + state.gifts
                 if let reorderedReferences {
                     var fixedStateItems: [ProfileGiftsContext.State.StarGift] = []
                     
@@ -190,12 +218,12 @@ final class GiftsListView: UIView {
                 self.starsProducts = stateItems
                 self.pinnedReferences = Array(stateItems.filter { $0.pinnedToTop }.compactMap { $0.reference })
             } else {
-                self.starsProducts = state.filteredGifts
+                self.starsProducts = visibleLocalGifts + state.filteredGifts
                 self.pinnedReferences = Array(state.gifts.filter { $0.pinnedToTop }.compactMap { $0.reference })
             }
             
-            self.resultsAreEmpty = state.filter == .All && state.gifts.isEmpty && state.dataState != .loading
-            self.filteredResultsAreEmpty = state.filter != .All && state.filteredGifts.isEmpty
+            self.resultsAreEmpty = state.filter == .All && state.gifts.isEmpty && visibleLocalGifts.isEmpty && state.dataState != .loading
+            self.filteredResultsAreEmpty = state.filter != .All && state.filteredGifts.isEmpty && visibleLocalGifts.isEmpty
         
             if !self.didSetReady {
                 self.didSetReady = true
@@ -215,6 +243,15 @@ final class GiftsListView: UIView {
             }
         })
         
+        self.localGiftsObserver = NotificationCenter.default.addObserver(forName: SGFluxLocalGiftStore.didChangeNotification, object: nil, queue: .main) { [weak self] notification in
+            guard let self,
+                  let changedPeerId = notification.object as? Int64,
+                  changedPeerId == self.peerId.toInt64() else {
+                return
+            }
+            self.refreshLocalGifts()
+        }
+
         self.emptyResultsClippingView.clipsToBounds = true
         self.emptyResultsClippingView.isHidden = true
         self.addSubview(self.emptyResultsClippingView)
@@ -295,6 +332,50 @@ final class GiftsListView: UIView {
     
     deinit {
         self.dataDisposable?.dispose()
+        if let localGiftsObserver = self.localGiftsObserver {
+            NotificationCenter.default.removeObserver(localGiftsObserver)
+        }
+    }
+
+    private func refreshLocalGifts() {
+        guard self.peerId == self.context.account.peerId,
+              let currentProducts = self.starsProducts else {
+            return
+        }
+
+        let baseProducts = currentProducts.filter { item in
+            guard case let .unique(uniqueGift) = item.gift else {
+                return true
+            }
+            return !self.displayedLocalGiftSlugs.contains(uniqueGift.slug)
+        }
+        let baseSlugs = Set(baseProducts.compactMap { item -> String? in
+            if case let .unique(uniqueGift) = item.gift {
+                return uniqueGift.slug
+            }
+            return nil
+        })
+        let localGifts = SGFluxLocalGiftStore.gifts(peerId: self.peerId).filter { item in
+            if case let .unique(uniqueGift) = item.gift {
+                return !baseSlugs.contains(uniqueGift.slug)
+            }
+            return false
+        }
+        self.displayedLocalGiftSlugs = Set(localGifts.compactMap { item -> String? in
+            if case let .unique(uniqueGift) = item.gift {
+                return uniqueGift.slug
+            }
+            return nil
+        })
+        self.starsProducts = localGifts + baseProducts
+        self.resultsAreEmpty = self.starsProducts?.isEmpty ?? true
+        if let state = self.profileGifts.currentState {
+            let count = (state.count ?? 0) + Int32(self.displayedLocalGiftSlugs.count)
+            let presentationData = self.context.sharedContext.currentPresentationData.with { $0 }
+            self.statusPromise.set(.single(PeerInfoStatusData(text: presentationData.strings.SharedMedia_GiftCount(count), isActivity: true, key: .gifts)))
+        }
+        let _ = self.updateScrolling(transition: .easeInOut(duration: 0.25))
+        self.onContentUpdated()
     }
         
     func item(at point: CGPoint) -> (AnyHashable, ComponentView<Empty>)? {

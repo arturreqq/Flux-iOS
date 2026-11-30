@@ -16,8 +16,14 @@ private func fluxInsertLocalMessage(
     peerId: EnginePeer.Id,
     threadId: Int64?,
     text: String,
-    media: [Media]
+    media: [Media],
+    authorId: EnginePeer.Id? = nil,
+    flags: StoreMessageFlags = [],
+    replyToMessageId: MessageId? = nil
 ) {
+    let attributes: [MessageAttribute] = replyToMessageId.map { messageId in
+        [ReplyMessageAttribute(messageId: messageId, threadMessageId: nil, quote: nil, isQuote: false, innerSubject: nil)]
+    } ?? []
     let storeMessage = StoreMessage(
         peerId: peerId,
         namespace: Namespaces.Message.Local,
@@ -26,14 +32,14 @@ private func fluxInsertLocalMessage(
         groupingKey: nil,
         threadId: threadId,
         timestamp: Int32(Date().timeIntervalSince1970),
-        flags: [],
+        flags: flags,
         tags: [],
         globalTags: [],
         localTags: [],
         forwardInfo: nil,
-        authorId: context.account.peerId,
+        authorId: authorId ?? context.account.peerId,
         text: text,
-        attributes: [],
+        attributes: attributes,
         media: media
     )
     let _ = context.account.postbox.transaction { transaction in
@@ -41,57 +47,87 @@ private func fluxInsertLocalMessage(
     }.start()
 }
 
-private func fluxMakeUniquePreviewGift(
-    from genericGift: StarGift.Gift,
-    peerId: EnginePeer.Id,
-    senderId: EnginePeer.Id,
-    noticeText: String
-) -> StarGift.UniqueGift {
-    let baseTitle = genericGift.title?.isEmpty == false ? genericGift.title! : "Flux Collectible"
-    let slugBase = baseTitle.lowercased().replacingOccurrences(of: " ", with: "")
-    let number = Int32.random(in: 100 ... 9999)
-    let attributes: [StarGift.UniqueGift.Attribute] = [
-        .model(name: baseTitle, file: genericGift.file, rarity: .rare, crafted: false),
-        .pattern(name: "Flux Pattern", file: genericGift.file, rarity: .uncommon),
-        .backdrop(
-            name: "Flux Blue",
-            id: 1,
-            innerColor: 0x2966B3,
-            outerColor: 0x194178,
-            patternColor: 0xFFFFFF,
-            textColor: 0x8CC8FF,
-            rarity: .rare
-        ),
-        .originalInfo(
-            senderPeerId: senderId,
-            recipientPeerId: peerId,
-            date: Int32(Date().timeIntervalSince1970),
-            text: noticeText,
-            entities: nil
+func fluxParseGiftCommand(_ text: String) -> String? {
+    let expression = try? NSRegularExpression(pattern: "^\\s*\\.gift(?:@[A-Za-z0-9_]+)?\\s+([A-Za-z0-9][A-Za-z0-9-]*)\\s*$", options: [.caseInsensitive])
+    let range = NSRange(text.startIndex..., in: text)
+    guard let match = expression?.firstMatch(in: text, options: [], range: range),
+          let slugRange = Range(match.range(at: 1), in: text) else {
+        return nil
+    }
+    return String(text[slugRange]).lowercased()
+}
+
+func fluxAddLocalUniqueGiftToProfile(_ gift: StarGift.UniqueGift, context: AccountContext) -> Bool {
+    guard let localGift = SGFluxLocalGiftStore.add(uniqueGift: gift, peerId: context.account.peerId) else {
+        return false
+    }
+    let profileGifts = ProfileGiftsContext(account: context.account, peerId: context.account.peerId)
+    profileGifts.insertStarGifts(gifts: [localGift])
+    return true
+}
+
+func fluxInsertLocalGiftCommandResult(context: AccountContext, command: EngineRawMessage, gift: StarGift.UniqueGift?) {
+    guard let senderId = command.author?.id else {
+        return
+    }
+    if let gift {
+        let notice = i18n("Flux.Preview.LocalNotice", context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode)
+        let mediaAction = TelegramMediaAction(action: .starGiftUnique(
+            gift: .unique(gift),
+            isUpgrade: false,
+            isTransferred: true,
+            savedToProfile: false,
+            canExportDate: nil,
+            transferStars: nil,
+            isRefunded: false,
+            isPrepaidUpgrade: false,
+            peerId: context.account.peerId,
+            senderId: senderId,
+            savedId: nil,
+            resaleAmount: nil,
+            canTransferDate: nil,
+            canResaleDate: nil,
+            dropOriginalDetailsStars: nil,
+            assigned: false,
+            fromOffer: false,
+            canCraftAt: nil,
+            isCrafted: false,
+            text: notice,
+            entities: nil,
+            nameHidden: false
+        ))
+        fluxInsertLocalMessage(
+            context: context,
+            peerId: command.id.peerId,
+            threadId: command.threadId,
+            text: "",
+            media: [mediaAction],
+            authorId: senderId,
+            flags: senderId == context.account.peerId ? [] : [.Incoming],
+            replyToMessageId: command.id
         )
-    ]
-    return StarGift.UniqueGift(
-        id: Int64.random(in: 100000 ... 9999999),
-        giftId: genericGift.id,
-        title: baseTitle,
-        number: number,
-        slug: "\(slugBase)-\(number)",
-        owner: .peerId(peerId),
-        attributes: attributes,
-        availability: StarGift.UniqueGift.Availability(issued: number, total: 10000),
-        giftAddress: nil,
-        resellAmounts: nil,
-        resellForTonOnly: false,
-        releasedBy: nil,
-        valueAmount: nil,
-        valueCurrency: nil,
-        valueUsdAmount: nil,
-        flags: [],
-        themePeerId: nil,
-        peerColor: nil,
-        hostPeerId: nil,
-        minOfferStars: nil,
-        craftChancePermille: nil
+    } else {
+        let lang = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
+        let slug = fluxParseGiftCommand(command.text) ?? ""
+        fluxInsertLocalMessage(
+            context: context,
+            peerId: command.id.peerId,
+            threadId: command.threadId,
+            text: i18n("Flux.GiftPreview.NotFound", lang).replacingOccurrences(of: "%@", with: slug),
+            media: [],
+            replyToMessageId: command.id
+        )
+    }
+}
+
+func fluxInsertLocalGiftCommandFailure(context: AccountContext, command: EngineRawMessage, text: String) {
+    fluxInsertLocalMessage(
+        context: context,
+        peerId: command.id.peerId,
+        threadId: command.threadId,
+        text: text,
+        media: [],
+        replyToMessageId: command.id
     )
 }
 
@@ -123,52 +159,7 @@ func fluxPresentVisualGiftSheet(
 
         items.append(ActionSheetTextItem(title: "\(i18n("Flux.GiftPreview.Title", lang))\n\(noticeText)"))
 
-        if let firstGeneric = genericGifts.first {
-            items.append(ActionSheetButtonItem(
-                title: "\(i18n("Flux.GiftPreview.UniqueNFT", lang)) — \(firstGeneric.title ?? "NFT")",
-                color: .accent,
-                action: { [weak actionSheet] in
-                    actionSheet?.dismissAnimated()
-                    let uniqueGift = fluxMakeUniquePreviewGift(
-                        from: firstGeneric,
-                        peerId: peerId,
-                        senderId: senderId,
-                        noticeText: noticeText
-                    )
-                    let mediaAction = TelegramMediaAction(action: .starGiftUnique(
-                        gift: .unique(uniqueGift),
-                        isUpgrade: false,
-                        isTransferred: true,
-                        savedToProfile: false,
-                        canExportDate: nil,
-                        transferStars: nil,
-                        isRefunded: false,
-                        isPrepaidUpgrade: false,
-                        peerId: peerId,
-                        senderId: senderId,
-                        savedId: nil,
-                        resaleAmount: nil,
-                        canTransferDate: nil,
-                        canResaleDate: nil,
-                        dropOriginalDetailsStars: nil,
-                        assigned: false,
-                        fromOffer: false,
-                        canCraftAt: nil,
-                        isCrafted: false,
-                        text: noticeText,
-                        entities: nil,
-                        nameHidden: false
-                    ))
-                    fluxInsertLocalMessage(
-                        context: context,
-                        peerId: peerId,
-                        threadId: threadId,
-                        text: "",
-                        media: [mediaAction]
-                    )
-                }
-            ))
-
+        if !genericGifts.isEmpty {
             for gift in genericGifts.prefix(3) {
                 let giftTitle = gift.title?.isEmpty == false ? gift.title! : "Star Gift"
                 items.append(ActionSheetButtonItem(
