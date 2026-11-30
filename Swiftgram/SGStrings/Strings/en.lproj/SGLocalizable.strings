@@ -310,6 +310,7 @@
 "Flux.Editor.Title" = "Flux Local Preview";
 "Flux.Editor.Save" = "Save Preview";
 "Flux.Gift.SendVisual" = "Flux: Send Visually";
+"Flux.Gift.SendLocalPreview" = "Send local preview";
 "Flux.Gift.AddToProfile" = "Flux: Add to Profile Locally";
 "Flux.Gift.RemoveLocal" = "Remove Local Gift";
 "Flux.Gift.DirectionTitle" = "Visual Gift Preview";

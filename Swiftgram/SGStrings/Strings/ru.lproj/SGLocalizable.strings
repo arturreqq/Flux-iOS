@@ -302,6 +302,7 @@
 "Flux.Editor.Title" = "Локальный предпросмотр Flux";
 "Flux.Editor.Save" = "Сохранить предпросмотр";
 "Flux.Gift.SendVisual" = "Flux: Отправить визуально";
+"Flux.Gift.SendLocalPreview" = "Отправить локальный предпросмотр";
 "Flux.Gift.AddToProfile" = "Flux: Добавить в профиль локально";
 "Flux.Gift.RemoveLocal" = "Удалить локальный подарок";
 "Flux.Gift.DirectionTitle" = "Визуальный подарок";

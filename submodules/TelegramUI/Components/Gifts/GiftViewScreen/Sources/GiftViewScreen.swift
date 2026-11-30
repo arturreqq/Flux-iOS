@@ -6251,7 +6251,10 @@ private final class GiftViewSheetContent: CombinedComponent {
                 }
                 buyString += "  \(currencySymbol) \(currencyAmount)"
                 
-                let buttonTitle = subject.arguments?.upgradeStars != nil ? strings.Gift_Upgrade_Confirm : buyString
+                let isLocalVisualPreview = SGSimpleSettings.shared.fluxVisualGifts
+                let buttonTitle = isLocalVisualPreview
+                    ? i18n("Flux.Gift.SendLocalPreview", strings.baseLanguageCode)
+                    : (subject.arguments?.upgradeStars != nil ? strings.Gift_Upgrade_Confirm : buyString)
                 let buttonAttributedString = NSMutableAttributedString(string: buttonTitle, font: Font.semibold(17.0), textColor: theme.list.itemCheckColors.foregroundColor, paragraphAlignment: .center)
                 
                 
@@ -6278,7 +6281,7 @@ private final class GiftViewSheetContent: CombinedComponent {
                     AnyComponentWithIdentity(id: AnyHashable(0), component: AnyComponent(MultilineTextComponent(text: .plain(buttonAttributedString))))
                 ]
                 
-                if let buttonAttributedSubtitleString {
+                if let buttonAttributedSubtitleString, !isLocalVisualPreview {
                     items.append(AnyComponentWithIdentity(id: AnyHashable(1), component: AnyComponent(MultilineTextComponent(text: .plain(buttonAttributedSubtitleString)))))
                 }
                 
@@ -6291,7 +6294,11 @@ private final class GiftViewSheetContent: CombinedComponent {
                         isEnabled: true,
                         displaysProgress: state.inProgress,
                         action: { [weak state] in
-                            state?.commitBuy()
+                            if isLocalVisualPreview {
+                                state?.fluxSendVisualGiftToChat()
+                            } else {
+                                state?.commitBuy()
+                            }
                         })
             } else {
                 buttonComponent = ButtonComponent(
