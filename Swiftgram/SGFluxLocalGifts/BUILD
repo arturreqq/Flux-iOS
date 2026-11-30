@@ -7,7 +7,6 @@ swift_library(
     copts = ["-warnings-as-errors"],
     deps = [
         "//submodules/TelegramCore:TelegramCore",
-        "//submodules/Postbox:Postbox",
         "//submodules/AccountContext:AccountContext",
     ],
     visibility = ["//visibility:public"],

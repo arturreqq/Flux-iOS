@@ -1,6 +1,5 @@
 import Foundation
 import TelegramCore
-import Postbox
 import AccountContext
 
 public enum SGFluxLocalGiftStore {
